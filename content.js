@@ -36,7 +36,7 @@ chrome.storage.onChanged.addListener(applySettings);
 
 // Icons are single words ("home") or empty elements drawn with ::before.
 function mayBeIcon(el) {
-  if (el.childElementCount || el.hasAttribute("data-slop-skip")) return false;
+  if (el.childElementCount || el.isContentEditable || el.hasAttribute("data-slop-skip")) return false;
   const text = el.textContent.trim();
   return text.length <= 40 && !/\s/.test(text);
 }
