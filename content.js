@@ -94,7 +94,8 @@ function visit(el, out) {
   if (out.has(el)) return;
   out.add(el);
   if (!(el instanceof HTMLElement)) return;
-  const root = chrome.dom.openOrClosedShadowRoot(el);
+  // Firefox has no chrome.dom; it puts the same thing on the element.
+  const root = chrome.dom ? chrome.dom.openOrClosedShadowRoot(el) : el.openOrClosedShadowRoot;
   if (root && !seenRoots.has(root)) {
     seenRoots.add(root);
     observer.observe(root, { childList: true, subtree: true });

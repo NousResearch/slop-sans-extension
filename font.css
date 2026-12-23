@@ -2,7 +2,8 @@
    Bold and italic are built by tools/make_styles.py. */
 @font-face {
   font-family: "Slop Sans";
-  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans.woff2") format("woff2");
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans.woff2") format("woff2"),
+       url("moz-extension://__MSG_@@extension_id__/fonts/SlopSans.woff2") format("woff2");
   font-weight: 100 599;
   font-style: normal;
   font-display: swap;
@@ -10,7 +11,8 @@
 }
 @font-face {
   font-family: "Slop Sans";
-  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-Bold.woff2") format("woff2");
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-Bold.woff2") format("woff2"),
+       url("moz-extension://__MSG_@@extension_id__/fonts/SlopSans-Bold.woff2") format("woff2");
   font-weight: 600 900;
   font-style: normal;
   font-display: swap;
@@ -18,7 +20,8 @@
 }
 @font-face {
   font-family: "Slop Sans";
-  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-Italic.woff2") format("woff2");
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-Italic.woff2") format("woff2"),
+       url("moz-extension://__MSG_@@extension_id__/fonts/SlopSans-Italic.woff2") format("woff2");
   font-weight: 100 599;
   font-style: italic;
   font-display: swap;
@@ -26,7 +29,8 @@
 }
 @font-face {
   font-family: "Slop Sans";
-  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-BoldItalic.woff2") format("woff2");
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-BoldItalic.woff2") format("woff2"),
+       url("moz-extension://__MSG_@@extension_id__/fonts/SlopSans-BoldItalic.woff2") format("woff2");
   font-weight: 600 900;
   font-style: italic;
   font-display: swap;
