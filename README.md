@@ -4,7 +4,7 @@ A Chrome extension that shows every web page in [Slop Sans](https://github.com/c
 
 ![The same two notes with the extension off and on. With it on, "In today's fast-paced world", "game changer" and "It's not just a tool, it's" get red squiggles. The plainly written note gets none.](docs/before-after.png)
 
-It works on ordinary web pages, in text boxes as you type, and in Google Docs and Sheets.
+It works on ordinary web pages, in text boxes as you type, and in Google Docs and Sheets. You can [turn it on and off](#turn-it-on-and-off) from Chrome's toolbar, everywhere or for one site.
 
 ## Install
 
@@ -20,10 +20,6 @@ It isn't in the Chrome Web Store, so you add it by hand. You need Chrome 119 or 
 
 ![Wikipedia's list of chatbot phrases, with red squiggles under "I hope this helps", "Certainly!" and others](docs/wikipedia.png)
 
-### Turn it off
-
-Click the puzzle piece in Chrome's toolbar, then **Slop Sans Everywhere**. One checkbox turns it off everywhere, the other only on the current site.
-
 ### Update
 
 Download the new zip, replace the old folder with the new one, and click the reload arrow on the extension's card in `chrome://extensions`.
@@ -31,6 +27,19 @@ Download the new zip, replace the old folder with the new one, and click the rel
 ### Uninstall
 
 Click **Remove** on the extension's card, then delete the folder.
+
+## Turn it on and off
+
+Click the puzzle piece in Chrome's toolbar, then **Slop Sans Everywhere**:
+
+<img src="docs/popup.png" width="282" alt="The extension's popup, with two checkboxes: Use Slop Sans, and On en.wikipedia.org">
+
+- **Use Slop Sans** turns it on or off everywhere.
+- **On [this site]** turns it on or off for the site you're on.
+
+Pages change right away, with no reload. The exception is Google Docs and Sheets: the tab you're on reloads itself, and any others you have open need a manual reload.
+
+**Tip:** click the pin next to **Slop Sans Everywhere** in the puzzle piece menu to keep its button in the toolbar.
 
 ## If something looks wrong
 
@@ -40,7 +49,7 @@ Click **Remove** on the extension's card, then delete the folder.
 | Nothing changed on a page | Reload the tab. Chrome doesn't let extensions run on its own pages or the Chrome Web Store. |
 | The font changed but there are no squiggles | The page may have no phrases from the font's list. Try the Wikipedia page above. |
 | Nothing changes on a file saved on your computer | Open the extension's **Details** and turn on **Allow access to file URLs**. |
-| A site looks broken | Turn the extension off for that site, and please open an issue with the address. |
+| A site looks broken | [Turn the extension off for that site](#turn-it-on-and-off), and please open an issue with the address. |
 
 ## What to expect
 
