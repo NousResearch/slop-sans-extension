@@ -3,6 +3,7 @@ const ICON_FONT = /icon|symbol|awesome|glyph|fontello|codicon|octicon/i;
 const PRIVATE_USE = /[\uE000-\uF8FF]/;
 
 const SHEET = new CSSStyleSheet();
+SHEET.disabled = true;
 SHEET.replaceSync(`
 *:not([data-slop-skip], [data-slop-skip] *, .katex *, .MathJax *, mjx-container *, .monaco-editor *, .ace_editor *, .xterm *, [class*="material-icons"], [class*="material-icons"] *, [class*="material-symbols"], [class*="material-symbols"] *, [class*="google-symbols"], [class*="google-symbols"] *, .fa, .fas, .far, .fab):not(#_):not(#_):not(#_) {
   font-family: "Slop Sans", system-ui, sans-serif !important;
@@ -27,24 +28,43 @@ async function applySettings() {
   const { enabled = true, pausedSites = [] } = await chrome.storage.local.get(["enabled", "pausedSites"]);
   const off = !enabled || pausedSites.includes(site);
   document.documentElement?.toggleAttribute("data-slop-off", off);
+  if (SHEET.disabled === off) return;
   SHEET.disabled = off;
+  if (off) {
+    observer.disconnect();
+    seenRoots = new WeakSet();
+  } else {
+    observer.observe(document, { childList: true, subtree: true });
+    queue(document);
+  }
 }
-applySettings();
-chrome.storage.onChanged.addListener(applySettings);
 
 // ---- icon fonts ----
 
 // Icons are single words ("home") or empty elements drawn with ::before.
 function mayBeIcon(el) {
-  if (el.childElementCount || el.isContentEditable || el.hasAttribute("data-slop-skip")) return false;
+  if (el.childElementCount || el.hasAttribute("data-slop-skip")) return false;
+  // Editor-owned widgets can opt out of editing but still trigger a redraw.
+  if (el.isContentEditable || el.closest('[contenteditable]:not([contenteditable="false" i])')) return false;
   const text = el.textContent.trim();
   return text.length <= 40 && !/\s/.test(text);
 }
 
+// A page observer can replace each probed node with a fresh one. Stop the
+// microtask chain until a timer gets to run, even if node identities change.
+const MAX_PROBE_BATCHES = 8;
+let probeBatches = 0;
+
 // Our rule hides an element's own font, so lift the rule, look, then put it back.
 // All of this happens before the browser paints.
 function markIcons(elements) {
+  if (probeBatches >= MAX_PROBE_BATCHES) return;
   const candidates = elements.filter(mayBeIcon);
+  if (!candidates.length) return;
+
+  if (probeBatches === 0) setTimeout(() => { probeBatches = 0; }, 0);
+  probeBatches++;
+
   for (const el of candidates) el.setAttribute("data-slop-skip", "");
   const isIcon = candidates.map((el) => {
     if (PRIVATE_USE.test(el.textContent)) return true;
@@ -56,7 +76,7 @@ function markIcons(elements) {
 
 // ---- shadow DOM and page changes ----
 
-const seenRoots = new WeakSet();
+let seenRoots = new WeakSet();
 const pending = new Set();
 let scheduled = false;
 
@@ -78,6 +98,7 @@ function queue(node) {
     scheduled = false;
     const nodes = [...pending];
     pending.clear();
+    if (SHEET.disabled) return;
     const elements = new Set();
     for (const n of nodes) if (n.isConnected) collect(n, elements);
     markIcons([...elements]);
@@ -106,8 +127,8 @@ function styleRoot(root) {
   if (!root.adoptedStyleSheets.includes(SHEET)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, SHEET];
 }
 
-observer.observe(document, { childList: true, subtree: true });
-if (document.documentElement) queue(document.documentElement);
+applySettings();
+chrome.storage.onChanged.addListener(applySettings);
 
 // shadow-main.js announces roots attached after their host was already on the page.
 document.addEventListener("slop-sans-shadow", (e) => {
