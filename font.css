@@ -1,0 +1,46 @@
+/* The private-use range is left out so icon fonts keep their own glyphs.
+   Bold and italic are built by tools/make_styles.py. */
+@font-face {
+  font-family: "Slop Sans";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans.woff2") format("woff2");
+  font-weight: 100 599;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0-DFFF, U+F900-1F2FF;
+}
+@font-face {
+  font-family: "Slop Sans";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-Bold.woff2") format("woff2");
+  font-weight: 600 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0-DFFF, U+F900-1F2FF;
+}
+@font-face {
+  font-family: "Slop Sans";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-Italic.woff2") format("woff2");
+  font-weight: 100 599;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0-DFFF, U+F900-1F2FF;
+}
+@font-face {
+  font-family: "Slop Sans";
+  src: url("chrome-extension://__MSG_@@extension_id__/fonts/SlopSans-BoldItalic.woff2") format("woff2");
+  font-weight: 600 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0-DFFF, U+F900-1F2FF;
+}
+
+/* The repeated :not(#_) only raises specificity above the page's own !important rules.
+   Skipped: icon fonts, maths, and code editors/terminals that need a fixed-width grid.
+   Keep the skip list in step with SHEET in content.js. */
+html:not([data-slop-off]) *:not([data-slop-skip], [data-slop-skip] *, .katex *, .MathJax *, mjx-container *, .monaco-editor *, .ace_editor *, .xterm *, [class*="material-icons"], [class*="material-icons"] *, [class*="material-symbols"], [class*="material-symbols"] *, [class*="google-symbols"], [class*="google-symbols"] *, .fa, .fas, .far, .fab):not(#_):not(#_):not(#_),
+html:not([data-slop-off]):not(#_):not(#_):not(#_) {
+  font-family: "Slop Sans", system-ui, sans-serif !important;
+  font-feature-settings: "calt" 1 !important;
+  font-variant-ligatures: normal !important;
+  letter-spacing: normal !important;
+  text-rendering: auto !important;
+}
