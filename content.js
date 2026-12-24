@@ -1,17 +1,26 @@
-// Handles what the stylesheet alone can't: on/off, icon fonts, and shadow DOM.
 const ICON_FONT = /icon|symbol|awesome|glyph|fontello|codicon|octicon/i;
-const PRIVATE_USE = /[\uE000-\uF8FF]/;
+const styles = new WeakMap();
+let active = false;
 
-const SHEET = new CSSStyleSheet();
-SHEET.disabled = true;
-SHEET.replaceSync(`
-*:not([data-slop-skip], [data-slop-skip] *, .katex *, .MathJax *, mjx-container *, .monaco-editor *, .ace_editor *, .xterm *, [class*="material-icons"], [class*="material-icons"] *, [class*="material-symbols"], [class*="material-symbols"] *, [class*="google-symbols"], [class*="google-symbols"] *, .fa, .fas, .far, .fab):not(#_):not(#_):not(#_) {
+function rules(icons) {
+  return `
+*:not(
+  ${icons.size ? `:is(${[...icons].join(",")}),` : ""}
+  .katex *, .MathJax *, mjx-container *, .monaco-editor *, .ace_editor *, .xterm *,
+  [class*="material-icons"], [class*="material-icons"] *,
+  [class*="material-symbols"], [class*="material-symbols"] *,
+  [class*="google-symbols"], [class*="google-symbols"] *,
+  .fa, .fas, .far, .fab, .fal, .fad, .fat, [class^="fa-"], [class*=" fa-"],
+  .icon, [class^="icon-"], [class*=" icon-"], .glyphicon, .codicon, .octicon,
+  [style*="font" i]:is([style*="icon" i], [style*="symbol" i], [style*="awesome" i], [style*="glyph" i], [style*="fontello" i])
+):not(#_):not(#_):not(#_) {
   font-family: "Slop Sans", system-ui, sans-serif !important;
   font-feature-settings: "calt" 1 !important;
   font-variant-ligatures: normal !important;
   letter-spacing: normal !important;
   text-rendering: auto !important;
-}`);
+}`;
+}
 
 // ---- on/off ----
 
@@ -26,105 +35,117 @@ function hostOf(origin) {
 
 async function applySettings() {
   const { enabled = true, pausedSites = [] } = await chrome.storage.local.get(["enabled", "pausedSites"]);
-  const off = !enabled || pausedSites.includes(site);
-  document.documentElement?.toggleAttribute("data-slop-off", off);
-  if (SHEET.disabled === off) return;
-  SHEET.disabled = off;
-  if (off) {
-    observer.disconnect();
-    seenRoots = new WeakSet();
-  } else {
-    observer.observe(document, { childList: true, subtree: true });
-    queue(document);
+  const next = enabled && !pausedSites.includes(site);
+  if (location.hostname === "docs.google.com") {
+    document.documentElement?.toggleAttribute("data-slop-off", !next);
   }
+  if (active === next) return;
+  active = next;
+  observer.disconnect();
+  seenRoots = new WeakSet();
+  visitRoot(document);
 }
 
-// ---- icon fonts ----
-
-// Icons are single words ("home") or empty elements drawn with ::before.
-function mayBeIcon(el) {
-  if (el.childElementCount || el.hasAttribute("data-slop-skip")) return false;
-  // Editor-owned widgets can opt out of editing but still trigger a redraw.
-  if (el.isContentEditable || el.closest('[contenteditable]:not([contenteditable="false" i])')) return false;
-  const text = el.textContent.trim();
-  return text.length <= 40 && !/\s/.test(text);
-}
-
-// A page observer can replace each probed node with a fresh one. Stop the
-// microtask chain until a timer gets to run, even if node identities change.
-const MAX_PROBE_BATCHES = 8;
-let probeBatches = 0;
-
-// Our rule hides an element's own font, so lift the rule, look, then put it back.
-// All of this happens before the browser paints.
-function markIcons(elements) {
-  if (probeBatches >= MAX_PROBE_BATCHES) return;
-  const candidates = elements.filter(mayBeIcon);
-  if (!candidates.length) return;
-
-  if (probeBatches === 0) setTimeout(() => { probeBatches = 0; }, 0);
-  probeBatches++;
-
-  for (const el of candidates) el.setAttribute("data-slop-skip", "");
-  const isIcon = candidates.map((el) => {
-    if (PRIVATE_USE.test(el.textContent)) return true;
-    if (ICON_FONT.test(getComputedStyle(el).fontFamily.split(",")[0])) return true;
-    return ["::before", "::after"].some((p) => PRIVATE_USE.test(getComputedStyle(el, p).content));
-  });
-  candidates.forEach((el, i) => { if (!isIcon[i]) el.removeAttribute("data-slop-skip"); });
-}
-
-// ---- shadow DOM and page changes ----
-
+// Discover shadow roots without changing page nodes. Editors can replace
+// any element whose attributes change, including a temporary icon marker.
 let seenRoots = new WeakSet();
-const pending = new Set();
-let scheduled = false;
-
+const options = { childList: true, subtree: true };
 const observer = new MutationObserver((records) => {
-  for (const { target, addedNodes } of records) {
-    if (seenRoots.has(target)) queue(target); // the page may have replaced our stylesheet
+  const refresh = new Set();
+  const added = new Set();
+  for (const { target, addedNodes, removedNodes } of records) {
+    const root = target.getRootNode();
+    if (!root.isConnected || !styles.has(root)) continue;
+    if (target instanceof HTMLStyleElement || !root.adoptedStyleSheets.includes(styles.get(root).sheet)) {
+      refresh.add(root);
+    }
     for (const node of addedNodes) {
-      if (node.nodeType === Node.ELEMENT_NODE) queue(node);
-      else if (node.nodeType === Node.TEXT_NODE && node.parentElement) queue(node.parentElement);
+      if (node.nodeType === Node.ELEMENT_NODE && node.isConnected) added.add(node);
+    }
+    for (const node of removedNodes) {
+      if (node.nodeType === Node.ELEMENT_NODE && hasStyles(node)) refresh.add(root);
     }
   }
+  for (const node of added) {
+    if (added.has(node.parentNode)) continue;
+    scan(node);
+    if (hasStyles(node)) refresh.add(node.getRootNode());
+  }
+  for (const root of refresh) styleRoot(root);
 });
 
-function queue(node) {
-  pending.add(node);
-  if (scheduled) return;
-  scheduled = true;
-  queueMicrotask(() => {
-    scheduled = false;
-    const nodes = [...pending];
-    pending.clear();
-    if (SHEET.disabled) return;
-    const elements = new Set();
-    for (const n of nodes) if (n.isConnected) collect(n, elements);
-    markIcons([...elements]);
-  });
+function hasStyles(node) {
+  return node.matches("style, link[rel~=stylesheet]") || node.querySelector("style, link[rel~=stylesheet]");
 }
 
-function collect(node, out) {
-  if (node instanceof ShadowRoot) styleRoot(node);
-  else if (node.nodeType === Node.ELEMENT_NODE) visit(node, out);
-  for (const el of node.querySelectorAll("*")) visit(el, out);
+function scan(node) {
+  if (node instanceof HTMLElement) visit(node);
+  for (const el of node.querySelectorAll("*")) {
+    if (el instanceof HTMLElement) visit(el);
+  }
 }
 
-function visit(el, out) {
-  if (out.has(el)) return;
-  out.add(el);
-  if (!(el instanceof HTMLElement)) return;
+function visit(el) {
   const root = chrome.dom.openOrClosedShadowRoot(el);
-  if (root && !seenRoots.has(root)) {
-    seenRoots.add(root);
-    observer.observe(root, { childList: true, subtree: true });
-    collect(root, out);
+  if (root) visitRoot(root);
+}
+
+function visitRoot(root) {
+  if (seenRoots.has(root)) return;
+  if (!active) {
+    const style = styles.get(root);
+    if (style) style.sheet.disabled = true;
+    scan(root);
+    return;
+  }
+  seenRoots.add(root);
+  observer.observe(root, options);
+  root.addEventListener("load", onLoad, true);
+  styleRoot(root);
+  scan(root);
+}
+
+// Read selectors, never probe elements. Cross-origin sheets may be opaque,
+// so the common icon classes above also work without CSSOM access.
+function iconSelectors(rules, selectors) {
+  for (const rule of rules) {
+    if (rule instanceof CSSStyleRule && rule.style.fontFamily && ICON_FONT.test(rule.style.fontFamily.split(",")[0])) {
+      selectors.add(rule.selectorText);
+    }
+    if (rule instanceof CSSGroupingRule) iconSelectors(rule.cssRules, selectors);
   }
 }
 
 function styleRoot(root) {
-  if (!root.adoptedStyleSheets.includes(SHEET)) root.adoptedStyleSheets = [...root.adoptedStyleSheets, SHEET];
+  let style = styles.get(root);
+  if (!style) {
+    style = { sheet: new CSSStyleSheet(), css: "" };
+    styles.set(root, style);
+  }
+  const { sheet } = style;
+  const selectors = new Set();
+  for (const source of [...root.styleSheets, ...root.adoptedStyleSheets]) {
+    if (source === sheet || source.disabled) continue;
+    try {
+      iconSelectors(source.cssRules, selectors);
+    } catch (err) {
+      if (err.name !== "SecurityError") throw err;
+    }
+  }
+  const css = rules(selectors);
+  if (style.css !== css) {
+    sheet.replaceSync(css);
+    style.css = css;
+  }
+  sheet.disabled = false;
+  if (!root.adoptedStyleSheets.includes(sheet)) root.adoptedStyleSheets.push(sheet);
+}
+
+function onLoad(event) {
+  if (active && event.target instanceof HTMLLinkElement && event.target.sheet) {
+    const root = event.target.getRootNode();
+    if (root.isConnected && seenRoots.has(root)) styleRoot(root);
+  }
 }
 
 applySettings();
@@ -133,8 +154,7 @@ chrome.storage.onChanged.addListener(applySettings);
 // shadow-main.js announces roots attached after their host was already on the page.
 document.addEventListener("slop-sans-shadow", (e) => {
   const host = e.composedPath()[0];
-  requestAnimationFrame(() => queue(host));
+  requestAnimationFrame(() => {
+    if (active && host instanceof HTMLElement && host.isConnected) visit(host);
+  });
 }, true);
-
-// Icon fonts are often declared in stylesheets that arrive after the elements do.
-addEventListener("load", () => queue(document.documentElement));

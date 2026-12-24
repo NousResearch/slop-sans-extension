@@ -58,7 +58,7 @@ Pages change right away, with no reload. The exception is Google Docs and Sheets
 - **Google Docs breaks lines and pages in different places** on your screen. The document and what other people see don't change.
 - **Chrome's spellcheck squiggle is also red,** so the two can look alike while you type.
 - **Very long pages load slower.** A 16,500-word page took 1 to 2 seconds longer in our test.
-- **Icons, maths, code editors and terminals keep their own fonts,** because changing those breaks them.
+- **Maths, code editors and terminals keep their own fonts.** The extension also skips common icon classes, inline icon fonts and selectors from readable stylesheets. Custom icons may appear as text when Chrome hides a stylesheet's rules or a site adds rules through JavaScript.
 - **Desktop apps aren't affected.** The extension only works inside Chrome, so not in desktop Word or the Discord app.
 
 Tested in Chromium on Linux with Google Docs, Google Sheets, X, Wikipedia, GitHub and YouTube. Discord chat and Word Online haven't been tested yet.
@@ -71,8 +71,8 @@ Chrome will say the extension can read and change your data on all websites. It 
 
 | File | Job |
 | --- | --- |
-| `font.css` | Applies the font to normal pages. |
-| `content.js` | Handles on/off, leaves icon fonts alone, and reaches inside web components. |
+| `font.css` | Registers the four font faces. |
+| `content.js` | Applies the font in pages and web components, handles on/off and excludes icon selectors. |
 | `shadow-main.js` | Tells `content.js` when a page creates a new web component. |
 | `docs-main.js` | Google Docs and Sheets draw text on a canvas, so this swaps the font inside their drawing calls. |
 | `tools/make_styles.py` | Builds the files in `fonts/`. |
