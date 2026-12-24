@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "Slop Sans Everywhere",
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "Shows every page in Slop Sans, the font that underlines AI clichés. Works on normal pages and in Google Docs.",
   "minimum_chrome_version": "119",
   "browser_specific_settings": {

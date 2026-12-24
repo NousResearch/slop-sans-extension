@@ -72,7 +72,7 @@ Pages change right away, with no reload. The exception is Google Docs and Sheets
 - **Maths, code editors and terminals keep their own fonts.** The extension also skips common icon classes, inline icon fonts and selectors from readable stylesheets. Custom icons may appear as text when Chrome hides a stylesheet's rules or a site adds rules through JavaScript.
 - **Desktop apps aren't affected.** The extension only works inside the browser, so not in desktop Word or the Discord app.
 
-Tested in Chromium on Linux with Google Docs, Google Sheets, X, Wikipedia, GitHub and YouTube. Discord chat and Word Online haven't been tested yet. In Firefox, only Google Docs and a small test page have been checked, on macOS.
+Tested in Chromium on Linux with Google Docs, Google Sheets, X, Wikipedia, GitHub and YouTube. Discord chat and Word Online haven't been tested yet. In Firefox, only Google Docs (on macOS) and small test pages (on macOS and Linux) have been checked.
 
 ## Privacy
 
