@@ -4,6 +4,13 @@
   "version": "1.0.1",
   "description": "Shows every page in Slop Sans, the font that underlines AI clichés. Works on normal pages and in Google Docs.",
   "minimum_chrome_version": "119",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "slop-sans-everywhere@nousresearch.com",
+      "strict_min_version": "153.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
   "permissions": ["storage", "activeTab"],
   "action": { "default_title": "Slop Sans Everywhere", "default_popup": "popup.html" },
   "icons": { "16": "icons/16.png", "48": "icons/48.png", "128": "icons/128.png" },

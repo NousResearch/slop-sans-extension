@@ -86,7 +86,8 @@ function scan(node) {
 }
 
 function visit(el) {
-  const root = chrome.dom.openOrClosedShadowRoot(el);
+  // Firefox has no chrome.dom; it puts the same thing on the element.
+  const root = chrome.dom ? chrome.dom.openOrClosedShadowRoot(el) : el.openOrClosedShadowRoot;
   if (root) visitRoot(root);
 }
 
