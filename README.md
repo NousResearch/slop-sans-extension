@@ -1,6 +1,6 @@
 # Slop Sans Everywhere
 
-A Chrome and Firefox extension that shows every web page in [Slop Sans](https://github.com/context-dot-dev/slopsans), a font that puts a red squiggle under AI clichés.
+A Chrome and Firefox extension that shows every web page in [Slop Sans](https://github.com/context-dot-dev/slopsans), a font that puts a red squiggle under AI clichés, in English and Russian.
 
 ![The same two notes with the extension off and on. With it on, "In today's fast-paced world", "game changer" and "It's not just a tool, it's" get red squiggles. The plainly written note gets none.](docs/before-after.png)
 
@@ -65,6 +65,7 @@ Pages change right away, with no reload. The exception is Google Docs and Sheets
 ## What to expect
 
 - **A squiggle doesn't prove AI wrote something.** The font matches a list of stock phrases, and people use those too.
+- **Russian works too.** This extension adds its own list of about 3,500 Russian phrases and word forms, such as «важно отметить» and «играет ключевую роль». The list is in [`tools/phrases-ru.txt`](tools/phrases-ru.txt).
 - **Some phrases are missed or only partly marked,** for example when one wraps onto the next line.
 - **Google Docs breaks lines and pages in different places** on your screen. The document and what other people see don't change.
 - **Chrome's spellcheck squiggle is also red,** so the two can look alike while you type.
@@ -87,6 +88,8 @@ Your browser will say the extension can read and change your data on all website
 | `shadow-main.js` | Tells `content.js` when a page creates a new web component. |
 | `docs-main.js` | Google Docs and Sheets draw text on a canvas, so this swaps the font inside their drawing calls. |
 | `tools/make_styles.py` | Builds the files in `fonts/`. |
+| `tools/russian.py` | Adds underlined Cyrillic letters and the Russian rules during that build. |
+| `tools/phrases-ru.txt` | The Russian phrases. Edit this and rebuild the fonts to change them. |
 
 Slop Sans only comes in Regular. The bold and italic files here combine letter shapes from Inter 4.1 with Slop Sans's phrase rules. The Regular is rebuilt too, without the passage-scoring data, and matches phrases across non-breaking spaces.
 

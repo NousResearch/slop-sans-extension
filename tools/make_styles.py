@@ -1,4 +1,5 @@
-"""Build the four Slop Sans styles: Inter's shapes for that style + Slop Sans's phrase rules.
+"""Build the four Slop Sans styles: Inter's shapes for that style + Slop Sans's phrase rules,
+plus the Russian phrases in phrases-ru.txt.
 
 Slop Sans ships only a Regular, and Chrome can't fake bold or italic on a colour font.
 Usage: make_styles.py SlopSans.ttf Inter-Bold.ttf SlopSans-Bold.woff2
@@ -13,6 +14,8 @@ from fontTools.pens.transformPen import TransformPen
 from fontTools.pens.ttGlyphPen import TTGlyphPen
 from fontTools.otlLib.builder import buildCoverage
 from fontTools.ttLib import TTFont
+
+from russian import add_russian
 
 slop_path, inter_path, out_path = sys.argv[1:]
 font, inter = TTFont(slop_path), TTFont(inter_path)
@@ -44,6 +47,8 @@ for g in font.getGlyphOrder():
         glyf[g].recalcBounds(glyf)
         hmtx[g] = (hmtx[base][0], glyf[g].xMin)
 
+cyrillic, cyrillic_carry_on = add_russian(font)
+
 # Rich text editors insert non-breaking spaces while you type; let phrases match across them.
 for table in font["cmap"].tables:
     if 0xA0 in table.cmap:
@@ -59,9 +64,10 @@ gsub = font["GSUB"].table
 calt = next(r.Feature for r in gsub.FeatureList.FeatureRecord if r.FeatureTag == "calt")
 keep = gsub.LookupList.Lookup[calt.LookupListIndex[-1]]
 [old] = keep.SubTable
-run = set(old.InputCoverage[0].glyphs)
+run = set(old.InputCoverage[0].glyphs) | cyrillic
 space, stops = glyphs(" "), glyphs(".?!")
 new_sentence = glyphs("abcdefghklmopqrstuvwxyzABCDEFGHKLMOPQRSTUVWXYZ")  # all but i, j, n
+new_sentence |= cyrillic - cyrillic_carry_on
 keep.SubTable = []
 for before, here in (
     ([run - space], run),
